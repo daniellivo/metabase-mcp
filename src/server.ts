@@ -22,6 +22,7 @@ import {
   handleSearch,
   handleClearCache,
   handleRetrieve,
+  handleCreate,
 } from './handlers/index.js';
 import {
   handleListResources,
@@ -430,6 +431,37 @@ export class MetabaseServer {
             },
           },
           {
+            name: 'create_dashboard',
+            description:
+              'Create a new dashboard in Metabase, optionally adding existing questions/cards to it.',
+            annotations: {
+              readOnlyHint: false,
+              destructiveHint: false,
+              idempotentHint: false,
+              openWorldHint: true,
+            },
+            inputSchema: {
+              type: 'object',
+              properties: {
+                name: {
+                  type: 'string',
+                  description: 'Dashboard name',
+                },
+                collection_id: {
+                  type: 'number',
+                  description:
+                    'Collection ID where the dashboard will be created. If omitted, uses the default collection.',
+                },
+                card_ids: {
+                  type: 'array',
+                  items: { type: 'number' },
+                  description: 'Optional list of card/question IDs to add to the dashboard',
+                },
+              },
+              required: ['name'],
+            },
+          },
+          {
             name: 'clear_cache',
             description:
               'Clear the internal cache for stored data. Useful for debugging or when you know the data has changed. Supports granular cache clearing for both individual items and list caches.',
@@ -567,6 +599,19 @@ export class MetabaseServer {
         case 'retrieve':
           return safeCall(() =>
             handleRetrieve(
+              request,
+              requestId,
+              this.apiClient,
+              this.logDebug.bind(this),
+              this.logInfo.bind(this),
+              this.logWarn.bind(this),
+              this.logError.bind(this)
+            )
+          );
+
+        case 'create_dashboard':
+          return safeCall(() =>
+            handleCreate(
               request,
               requestId,
               this.apiClient,
